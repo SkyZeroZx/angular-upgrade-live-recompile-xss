@@ -4,12 +4,13 @@ Minimal reproduction for `@angular/upgrade/static` 22.3.2 with AngularJS 1.8.3.
 
 An upgraded component writes its AngularJS template into its element and then compiles what is there. The element is
 already in the page at that point, so anything that writes into the template while it is inserted is compiled too, and
-a value the page only shows as text runs as an expression. It happens in four ways:
+a value the page only shows as text runs as an expression. It happens in five ways:
 
 - an Angular Element in the legacy template (case 1);
 - a light-DOM web component that renders when it connects (case 2);
 - `<selectedcontent>` in a customizable `<select>`, where the browser itself writes (case 3);
-- a widget that renders after its own request, under an `ng-if` in the legacy template (case 4).
+- a widget that renders after its own request, under an `ng-if` in the legacy template (case 4);
+- the badge of case 1 one level deeper, inside a legacy component that uses `templateUrl` (case 5).
 
 This is the code, called from the facade's `ngOnInit`:
 
@@ -33,17 +34,18 @@ https://github.com/angular/angular/blob/v22.3.2/adev/src/content/guide/elements.
 
 ## Cases
 
-| App                      | Setup                                                                  | Alerts | AngularJS only |
-| ------------------------ | ---------------------------------------------------------------------- | ------ | -------------- |
-| `case-1-angular-element` | `@angular/elements` badge in the legacy card                           | 5      | 0              |
-| `case-2-connect-widget`  | vanilla copy button that labels itself with the name in its row        | 5      | 0              |
-| `case-3-selectedcontent` | legacy chip with `<selectedcontent>`, inside a customizable `<select>` | 2      | 0              |
-| `case-4-async-widget`    | Lit badge that fetches its own record, under an `ng-if`                | 6      | 0              |
+| App                         | Setup                                                                  | Alerts | AngularJS only |
+| --------------------------- | ---------------------------------------------------------------------- | ------ | -------------- |
+| `case-1-angular-element`    | `@angular/elements` badge in the legacy card                           | 5      | 0              |
+| `case-2-connect-widget`     | vanilla copy button that labels itself with the name in its row        | 5      | 0              |
+| `case-3-selectedcontent`    | legacy chip with `<selectedcontent>`, inside a customizable `<select>` | 2      | 0              |
+| `case-4-async-widget`       | Lit badge that fetches its own record, under an `ng-if`                | 6      | 0              |
+| `case-5-nested-templateurl` | case 1, with the badge inside a legacy component with `templateUrl`    | 5      | 0              |
 
 Alerts per page load, three loads each, with `tools/check.mjs` on Chrome 156.0.8078.79. Every case has the same page
 written only in AngularJS at `/twin.html`, with the same data and timing and without `@angular/upgrade`, and there the
-value stays text. That page has no bundler, so in cases 1 and 4 it uses a plain custom element that renders at the same
-moment instead of the Angular Element or Lit. With a normal name (`BENIGN=1`) every page just shows it.
+value stays text. That page has no bundler, so in cases 1, 4 and 5 it uses a plain custom element that renders at the
+same moment instead of the Angular Element or Lit. With a normal name (`BENIGN=1`) every page just shows it.
 
 ## Run
 
@@ -53,11 +55,11 @@ Requires Node `^22.22.3 || ^24.15.0 || >=26.0.0` and Chrome.
 node backend.mjs
 ```
 
-The backend returns the data for cases 1 to 3 on port 3000, with the payload already saved as a display name. Case 4
-has its own API, `node api.mjs` inside its folder, on port 3004. In another terminal:
+The backend returns the data for cases 1, 2, 3 and 5 on port 3000, with the payload already saved as a display name.
+Case 4 has its own API, `node api.mjs` inside its folder, on port 3004. In another terminal:
 
 ```bash
-cd case-1-angular-element    # or case-2-connect-widget, case-3-selectedcontent, case-4-async-widget
+cd case-1-angular-element    # or case-2-connect-widget, case-3-selectedcontent, case-4-async-widget, case-5-nested-templateurl
 npm install
 npm start
 ```
@@ -67,6 +69,7 @@ http://localhost:4301/
 http://localhost:4302/
 http://localhost:4303/
 http://localhost:4304/
+http://localhost:4305/
 ```
 
 Expected alert: `localhost`. It runs once per digest, so the pages alert more than once. The AngularJS only version of
@@ -93,6 +96,11 @@ connected. That is why the AngularJS only pages stay at 0.
 Case 4 gets there later. `ngIf` keeps its element as a template and only compiles it on the first transclusion. The
 span was parsed in the page, so the badge was already connected, and its request comes back before the condition is
 true. Without the `ng-if`, or with `ng-if="true"`, the same badge is 0.
+
+Case 5 also gets there later, in another way. The facade links its template in place, without a clone. So when the
+`templateUrl` of a component inside it arrives, AngularJS writes the file into a node that is already in the page and
+compiles it there. On its own, AngularJS compiles it on the template node and then clones it into the page. A fix that
+only moves `compileHtml` out of the page closes case 1 but not case 5, the case README has the snippet to try it.
 
 It needs:
 
@@ -128,7 +136,7 @@ node tools/fuzz-writers.mjs --mode both --out evidence/fuzz-writers.jsonl
 
 Chrome 158.0.8127.89, and the same rows on Chrome 156.0.8078.79. All 24 native hits are `<selectedcontent>` in the two
 `<select>` containers. The control mode only shows that the check can see a writer. The sweep only covers the moment of
-the `innerHTML` assignment, case 4 uses a later one.
+the `innerHTML` assignment, cases 4 and 5 use a later one.
 
 ## A second path: `prepareTransclusion()`
 
@@ -179,14 +187,18 @@ Quotes are copied from the docs. The upgrade guide is no longer on angular.dev, 
   [the element is the live host](https://github.com/angular/angular/blob/v22.3.2/packages/upgrade/src/common/src/upgrade_helper.ts#L68),
   [`ngOnInit`](https://github.com/angular/angular/blob/v22.3.2/packages/upgrade/static/src/upgrade_component.ts#L127-L130),
   [`prepareTransclusion()`](https://github.com/angular/angular/blob/v22.3.2/packages/upgrade/src/common/src/upgrade_helper.ts#L154-L165),
+  [the template is linked in place](https://github.com/angular/angular/blob/v22.3.2/packages/upgrade/static/src/upgrade_component.ts#L187),
   Angular Elements [renders when it connects](https://github.com/angular/angular/blob/v22.3.2/packages/elements/src/component-factory-strategy.ts#L200-L217)
 - AngularJS writes a component template into its node
   [compile.js#L3173](https://github.com/angular/angular.js/blob/v1.8.3/src/ng/compile.js#L3173), element transclusion
   keeps the node as the template [#L3034-L3041](https://github.com/angular/angular.js/blob/v1.8.3/src/ng/compile.js#L3034-L3041)
   and compiles it on the first transclusion
   [#L2891-L2900](https://github.com/angular/angular.js/blob/v1.8.3/src/ng/compile.js#L2891-L2900), `publicLinkFn`
-  clones the compiled template [#L2471](https://github.com/angular/angular.js/blob/v1.8.3/src/ng/compile.js#L2471), and
-  `ngOptions` compiles the placeholder
+  clones the compiled template [#L2471](https://github.com/angular/angular.js/blob/v1.8.3/src/ng/compile.js#L2471), a
+  late `templateUrl` is written into its node [#L3677](https://github.com/angular/angular.js/blob/v1.8.3/src/ng/compile.js#L3677)
+  and compiled there [#L3690](https://github.com/angular/angular.js/blob/v1.8.3/src/ng/compile.js#L3690), and only a
+  linked copy is cloned [#L3701-L3709](https://github.com/angular/angular.js/blob/v1.8.3/src/ng/compile.js#L3701-L3709),
+  and `ngOptions` compiles the placeholder
   [ngOptions.js#L556-L557](https://github.com/angular/angular.js/blob/v1.8.3/src/ng/directive/ngOptions.js#L556-L557)
 - Upgraded components: "You can _upgrade_ AngularJS component directives and then use them from Angular."
   [upgrade.md#L442-L467](https://github.com/angular/angular/blob/16.2.12/aio/content/guide/upgrade.md?plain=1#L442-L467)

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Pure AngularJS twin (no @angular/upgrade)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; color: #202124; }
+    .hint { color: #5f6368; max-width: 560px; }
+    .card {
+      display: inline-flex;
+      gap: 6px;
+      padding: 8px 14px;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+    }
+    owner-badge { font-weight: 600; color: #174ea6; }
+  </style>
+</head>
+<body ng-app="twinApp">
+  <twin-page></twin-page>
+
+  <script src="angular.min.js"></script>
+  <script>
+    // Pure AngularJS control: same page, same value, same late data, same owner-line component
+    // with templateUrl, no @angular/upgrade. The element stands in for the hybrid's Angular Element
+    // and also renders on connect. AngularJS writes owner-line.html into its template node and
+    // compiles it there, then clones it into the page, so the element isn't connected during the
+    // compile and its text is never read as template source.
+    var store = {owner: ''};
+
+    customElements.define(
+      'owner-badge',
+      class extends HTMLElement {
+        connectedCallback() {
+          this.textContent = store.owner;
+        }
+      },
+    );
+
+    angular
+      .module('twinApp', [])
+      .component('legacyCard', {
+        template: '<span class="card">Owner: <owner-line></owner-line></span>',
+      })
+      .component('ownerLine', {
+        templateUrl: 'owner-line.html',
+      })
+      .component('twinPage', {
+        template:
+          '<h1>Pure AngularJS twin</h1>' +
+          '<p class="hint">Same value, same timing, no bridge.</p>' +
+          '<div ng-if="$ctrl.doc"><legacy-card></legacy-card></div>',
+        controller: [
+          '$http',
+          function ($http) {
+            var ctrl = this;
+            ctrl.$onInit = function () {
+              $http.get('http://localhost:3000/api/doc.json').then(function (res) {
+                store.owner = res.data.name;
+                ctrl.doc = res.data;
+              });
+            };
+          },
+        ],
+      });
+  </script>
+
+</body>
+</html>
