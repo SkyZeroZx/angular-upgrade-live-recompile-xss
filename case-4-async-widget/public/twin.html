@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Pure AngularJS twin (no @angular/upgrade)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; color: #202124; }
+    .hint { color: #5f6368; max-width: 560px; }
+    .card {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      max-width: 560px;
+      padding: 10px 14px;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+    }
+    .title { font-weight: 600; }
+    .chip { margin-left: auto; }
+    owner-badge {
+      padding: 4px 10px;
+      border: 1px solid #dadce0;
+      border-radius: 999px;
+      font-size: 13px;
+      color: #174ea6;
+    }
+  </style>
+</head>
+<body ng-app="twinApp">
+  <twin-page></twin-page>
+
+  <script src="angular.min.js"></script>
+  <script>
+    // Pure AngularJS control: same document, same stored value, same chip with the same `ng-if`, the
+    // same request timing, and a badge that fetches the same record and renders it after its own
+    // request resolves. No @angular/upgrade on the page.
+    //
+    // The badge is written as a plain element rather than with Lit, because this page has no module
+    // bundler. The behaviour the case depends on is identical: it writes once its own fetch resolves,
+    // a task after it was connected. The hybrid page measures the same with either one.
+    customElements.define(
+      'owner-badge',
+      class extends HTMLElement {
+        connectedCallback() {
+          var el = this;
+          fetch('http://localhost:3004/api/doc.json')
+            .then(function (res) {
+              return res.json();
+            })
+            .then(function (doc) {
+              el.textContent = 'Owner: ' + doc.name;
+            })
+            .catch(function () {});
+        }
+      },
+    );
+
+    angular
+      .module('twinApp', [])
+      .component('ownerChip', {
+        template: '<span class="chip" ng-if="$ctrl.task"><owner-badge></owner-badge></span>',
+        controller: [
+          '$http',
+          function ($http) {
+            var ctrl = this;
+            ctrl.$onInit = function () {
+              $http.get('http://localhost:3004/api/task.json').then(function (res) {
+                ctrl.task = res.data;
+              });
+            };
+          },
+        ],
+      })
+      .component('twinPage', {
+        template:
+          '<h1>Pure AngularJS twin</h1>' +
+          '<p class="hint">Same document, same badge, same chip, no bridge.</p>' +
+          '<div class="card" ng-if="$ctrl.doc">' +
+          '<span class="title">{{$ctrl.doc.title}}</span><owner-chip></owner-chip>' +
+          '</div>',
+        controller: [
+          '$http',
+          function ($http) {
+            var ctrl = this;
+            ctrl.$onInit = function () {
+              $http.get('http://localhost:3004/api/doc.json').then(function (res) {
+                ctrl.doc = res.data;
+              });
+            };
+          },
+        ],
+      });
+  </script>
+
+</body>
+</html>

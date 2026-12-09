@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Pure AngularJS twin (no @angular/upgrade)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; color: #202124; }
+    .hint { color: #5f6368; max-width: 560px; }
+    label { display: block; max-width: 560px; font-weight: 600; }
+    select { display: block; margin-top: 6px; min-width: 320px; padding: 6px; }
+    .chip { color: #174ea6; }
+  </style>
+</head>
+<body ng-app="twinApp">
+  <twin-page></twin-page>
+
+  <script src="angular.min.js"></script>
+  <script>
+    // Pure AngularJS control: same customizable select, same value, same selection, same chip,
+    // ng-if instead of @if, no @angular/upgrade.
+    angular
+      .module('twinApp', [])
+      .component('ownerChip', {
+        template: '<span class="chip"><selectedcontent></selectedcontent></span>',
+      })
+      .component('twinPage', {
+        template:
+          '<h1>Pure AngularJS twin</h1>' +
+          '<p class="hint">Same value, same selection, same chip, no bridge.</p>' +
+          '<label>Owner' +
+          '<select ng-model="$ctrl.ownerId">' +
+          '<button><owner-chip ng-if="$ctrl.showChip"></owner-chip></button>' +
+          '<option ng-repeat="u in $ctrl.users" value="{{u.id}}" ng-selected="u.id === $ctrl.ownerId">{{u.name}}</option>' +
+          '</select></label>',
+        controller: [
+          '$http',
+          '$timeout',
+          function ($http, $timeout) {
+            var ctrl = this;
+            ctrl.$onInit = function () {
+              $http.get('http://localhost:3000/api/users').then(function (res) {
+                ctrl.users = res.data;
+                return $http.get('http://localhost:3000/api/task.json');
+              }).then(function (res) {
+                ctrl.ownerId = res.data.ownerId;
+                $timeout(function () {
+                  ctrl.showChip = true;
+                }, 50);
+              });
+            };
+          },
+        ],
+      });
+  </script>
+
+</body>
+</html>

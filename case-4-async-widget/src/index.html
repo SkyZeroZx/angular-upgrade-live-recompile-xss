@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Docs portal (AngularJS app, migrating to Angular)</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; color: #202124; }
+    .hint { color: #5f6368; max-width: 560px; }
+    .card {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      max-width: 560px;
+      padding: 10px 14px;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+    }
+    .title { font-weight: 600; }
+    .chip { margin-left: auto; }
+    owner-badge {
+      padding: 4px 10px;
+      border: 1px solid #dadce0;
+      border-radius: 999px;
+      font-size: 13px;
+      color: #174ea6;
+    }
+  </style>
+</head>
+<body>
+  <doc-page></doc-page>
+
+  <!-- AngularJS 1.8.3 from node_modules. The CLI adds the Angular bundle. -->
+  <script src="angular.min.js"></script>
+
+</body>
+</html>
