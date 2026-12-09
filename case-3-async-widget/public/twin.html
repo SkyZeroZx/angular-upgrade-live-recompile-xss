@@ -44,7 +44,7 @@
       class extends HTMLElement {
         connectedCallback() {
           var el = this;
-          fetch('http://localhost:3004/api/doc.json')
+          fetch('http://localhost:3003/api/doc.json')
             .then(function (res) {
               return res.json();
             })
@@ -65,7 +65,7 @@
           function ($http) {
             var ctrl = this;
             ctrl.$onInit = function () {
-              $http.get('http://localhost:3004/api/task.json').then(function (res) {
+              $http.get('http://localhost:3003/api/task.json').then(function (res) {
                 ctrl.task = res.data;
               });
             };
@@ -84,7 +84,7 @@
           function ($http) {
             var ctrl = this;
             ctrl.$onInit = function () {
-              $http.get('http://localhost:3004/api/doc.json').then(function (res) {
+              $http.get('http://localhost:3003/api/doc.json').then(function (res) {
                 ctrl.doc = res.data;
               });
             };

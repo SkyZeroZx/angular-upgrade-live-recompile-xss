@@ -11,7 +11,7 @@ export const docPage = {
     '$http',
     function (this: any, $http: any) {
       this.$onInit = () => {
-        $http.get('http://localhost:3004/api/doc.json').then((res: any) => (this.doc = res.data));
+        $http.get('http://localhost:3003/api/doc.json').then((res: any) => (this.doc = res.data));
       };
     },
   ],

@@ -1,5 +1,5 @@
 {
-  "name": "case-4-async-widget",
+  "name": "case-2-nested-templateurl",
   "private": true,
   "scripts": {
     "start": "ng serve",
@@ -9,11 +9,11 @@
     "@angular/common": "22.3.2",
     "@angular/compiler": "22.3.2",
     "@angular/core": "22.3.2",
+    "@angular/elements": "22.3.2",
     "@angular/platform-browser": "22.3.2",
     "@angular/platform-browser-dynamic": "22.3.2",
     "@angular/upgrade": "22.3.2",
     "angular": "1.8.3",
-    "lit": "3.3.3",
     "rxjs": "7.8.2",
     "tslib": "2.8.1",
     "zone.js": "0.16.3"

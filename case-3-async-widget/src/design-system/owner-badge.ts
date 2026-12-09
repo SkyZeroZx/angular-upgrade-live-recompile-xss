@@ -20,7 +20,7 @@ export class OwnerBadge extends LitElement {
   override connectedCallback() {
     super.connectedCallback();
     this.owner = '';
-    fetch('http://localhost:3004/api/doc.json')
+    fetch('http://localhost:3003/api/doc.json')
       .then((res) => res.json())
       .then((doc) => (this.owner = doc.name))
       .catch(() => {});

@@ -1,5 +1,5 @@
 {
-  "name": "case-2-connect-widget",
+  "name": "case-4-connect-widget",
   "private": true,
   "scripts": {
     "start": "ng serve",

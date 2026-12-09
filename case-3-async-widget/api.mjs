@@ -1,7 +1,7 @@
 // Fake API for this case. Run with `node api.mjs`.
 //
-//   http://localhost:3004/api/doc.json     the document, as the badge fetches it
-//   http://localhost:3004/api/task.json    the task lookup the chip waits on
+//   http://localhost:3003/api/doc.json     the document, as the badge fetches it
+//   http://localhost:3003/api/task.json    the task lookup the chip waits on
 //
 // The data already holds the attacker's value, as if it had been saved through an ordinary text
 // field. Each route answers with the latency that endpoint would have in a deployed app.
@@ -28,7 +28,7 @@ const routes = {
 };
 
 createServer((req, res) => {
-  const url = new URL(req.url, 'http://localhost:3004');
+  const url = new URL(req.url, 'http://localhost:3003');
   const headers = {'content-type': 'application/json', 'access-control-allow-origin': '*'};
   const route = routes[url.pathname];
 
@@ -41,9 +41,9 @@ createServer((req, res) => {
     res.writeHead(404, headers);
     res.end('{}');
   }
-}).listen(3004, () =>
+}).listen(3003, () =>
   console.log(
-    'API running on http://localhost:3004' +
+    'API running on http://localhost:3003' +
       (process.env.BENIGN ? '  (BENIGN control: ordinary names)' : '  (stored payload)'),
   ),
 );

@@ -1,5 +1,5 @@
 {
-  "name": "case-5-nested-templateurl",
+  "name": "case-5-selectedcontent",
   "private": true,
   "scripts": {
     "start": "ng serve",
@@ -9,7 +9,6 @@
     "@angular/common": "22.3.2",
     "@angular/compiler": "22.3.2",
     "@angular/core": "22.3.2",
-    "@angular/elements": "22.3.2",
     "@angular/platform-browser": "22.3.2",
     "@angular/platform-browser-dynamic": "22.3.2",
     "@angular/upgrade": "22.3.2",

@@ -1,4 +1,4 @@
-# Case 5: case 1 one level deeper, in a `templateUrl` component
+# Case 2: case 1 one level deeper, in a `templateUrl` component
 
 Same app as case 1, but the badge is not in the legacy card's own template. The card uses another legacy component,
 written the usual AngularJS way with its markup in its own file:
@@ -50,15 +50,15 @@ npm install
 npm start
 ```
 
-Open http://localhost:4305/. The alert shows up 5 times on load and the card reads `Owner:`.
+Open http://localhost:4302/. The alert shows up 5 times on load and the card reads `Owner:`.
 
-The AngularJS only version at http://localhost:4305/twin.html has the same card, the same `owner-line` with
+The AngularJS only version at http://localhost:4302/twin.html has the same card, the same `owner-line` with
 `templateUrl` and the plain badge from case 1. It shows `Owner: {{constructor.constructor('…')()}}` and nothing runs.
 With `BENIGN=1 node backend.mjs` the hybrid shows `Owner: Mallory`.
 
 ```bash
-node tools/check.mjs --url http://localhost:4305           --text .card --reps 3
-node tools/check.mjs --url http://localhost:4305/twin.html --text .card --reps 3
+node tools/check.mjs --url http://localhost:4302           --text .card --reps 3
+node tools/check.mjs --url http://localhost:4302/twin.html --text .card --reps 3
 ```
 
 ## Files

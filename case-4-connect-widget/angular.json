@@ -6,7 +6,7 @@
     "analytics": false
   },
   "projects": {
-    "case-2-connect-widget": {
+    "case-4-connect-widget": {
       "projectType": "application",
       "root": "",
       "sourceRoot": "src",
@@ -41,11 +41,11 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "port": 4302
+            "port": 4304
           },
           "configurations": {
             "production": {
-              "buildTarget": "case-2-connect-widget:build:production"
+              "buildTarget": "case-4-connect-widget:build:production"
             }
           },
           "defaultConfiguration": "production"

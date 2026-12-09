@@ -1,4 +1,4 @@
-# Case 2: copy button that renders when it connects
+# Case 4: copy button that renders when it connects
 
 Same setup as case 1, but the writer is a plain web component from the design system: a copy button that labels itself
 with what it copies, read from the row it sits in. No shared state, no `fetch` and no binding on the facade.
@@ -48,19 +48,19 @@ npm install
 npm start
 ```
 
-Open http://localhost:4302/. The alert shows up 5 times on load. Ada's row reads `Copy Ada Lovelace`. Mallory's row
+Open http://localhost:4304/. The alert shows up 5 times on load. Ada's row reads `Copy Ada Lovelace`. Mallory's row
 shows the stored text as the name and a button that only says `Copy`, because the expression ran.
 
-The AngularJS only version at http://localhost:4302/twin.html uses the same button with `ng-repeat`. There the button
+The AngularJS only version at http://localhost:4304/twin.html uses the same button with `ng-repeat`. There the button
 says `Copy {{u.name}}`, AngularJS compiles the row before it fills in the name, so the button copies the template text
 and nothing compiles it again. With `BENIGN=1 node backend.mjs` the hybrid shows `Copy Mallory`.
 
 Lit, Stencil and other libraries that render a microtask or a request later are too late in this template. Under an
-`ng-if` they are not, see case 4.
+`ng-if` they are not, see case 3.
 
 ```bash
-node tools/check.mjs --url http://localhost:4302           --text ".row:nth-of-type(2)" --reps 3
-node tools/check.mjs --url http://localhost:4302/twin.html --text ".row:nth-of-type(2)" --reps 3
+node tools/check.mjs --url http://localhost:4304           --text ".row:nth-of-type(2)" --reps 3
+node tools/check.mjs --url http://localhost:4304/twin.html --text ".row:nth-of-type(2)" --reps 3
 ```
 
 ## Files

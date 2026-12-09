@@ -7,10 +7,10 @@ already in the page at that point, so anything that writes into the template whi
 a value the page only shows as text runs as an expression. It happens in five ways:
 
 - an Angular Element in the legacy template (case 1);
-- a light-DOM web component that renders when it connects (case 2);
-- `<selectedcontent>` in a customizable `<select>`, where the browser itself writes (case 3);
-- a widget that renders after its own request, under an `ng-if` in the legacy template (case 4);
-- the badge of case 1 one level deeper, inside a legacy component that uses `templateUrl` (case 5).
+- the same badge one level deeper, inside a legacy component that uses `templateUrl` (case 2);
+- a widget that renders after its own request, under an `ng-if` in the legacy template (case 3);
+- a light-DOM web component that renders when it connects (case 4);
+- `<selectedcontent>` in a customizable `<select>`, where the browser itself writes (case 5).
 
 This is the code, called from the facade's `ngOnInit`:
 
@@ -34,17 +34,19 @@ https://github.com/angular/angular/blob/v22.3.2/adev/src/content/guide/elements.
 
 ## Cases
 
+The cases go from the most to the least likely to show up in a real app.
+
 | App                         | Setup                                                                  | Alerts | AngularJS only |
 | --------------------------- | ---------------------------------------------------------------------- | ------ | -------------- |
 | `case-1-angular-element`    | `@angular/elements` badge in the legacy card                           | 5      | 0              |
-| `case-2-connect-widget`     | vanilla copy button that labels itself with the name in its row        | 5      | 0              |
-| `case-3-selectedcontent`    | legacy chip with `<selectedcontent>`, inside a customizable `<select>` | 2      | 0              |
-| `case-4-async-widget`       | Lit badge that fetches its own record, under an `ng-if`                | 6      | 0              |
-| `case-5-nested-templateurl` | case 1, with the badge inside a legacy component with `templateUrl`    | 5      | 0              |
+| `case-2-nested-templateurl` | case 1, with the badge inside a legacy component with `templateUrl`    | 5      | 0              |
+| `case-3-async-widget`       | Lit badge that fetches its own record, under an `ng-if`                | 6      | 0              |
+| `case-4-connect-widget`     | vanilla copy button that labels itself with the name in its row        | 5      | 0              |
+| `case-5-selectedcontent`    | legacy chip with `<selectedcontent>`, inside a customizable `<select>` | 2      | 0              |
 
 Alerts per page load, three loads each, with `tools/check.mjs` on Chrome 156.0.8078.79. Every case has the same page
 written only in AngularJS at `/twin.html`, with the same data and timing and without `@angular/upgrade`, and there the
-value stays text. That page has no bundler, so in cases 1, 4 and 5 it uses a plain custom element that renders at the
+value stays text. That page has no bundler, so in cases 1, 2 and 3 it uses a plain custom element that renders at the
 same moment instead of the Angular Element or Lit. With a normal name (`BENIGN=1`) every page just shows it.
 
 ## Run
@@ -55,11 +57,11 @@ Requires Node `^22.22.3 || ^24.15.0 || >=26.0.0` and Chrome.
 node backend.mjs
 ```
 
-The backend returns the data for cases 1, 2, 3 and 5 on port 3000, with the payload already saved as a display name.
-Case 4 has its own API, `node api.mjs` inside its folder, on port 3004. In another terminal:
+The backend returns the data for cases 1, 2, 4 and 5 on port 3000, with the payload already saved as a display name.
+Case 3 has its own API, `node api.mjs` inside its folder, on port 3003. In another terminal:
 
 ```bash
-cd case-1-angular-element    # or case-2-connect-widget, case-3-selectedcontent, case-4-async-widget, case-5-nested-templateurl
+cd case-1-angular-element    # or case-2-nested-templateurl, case-3-async-widget, case-4-connect-widget, case-5-selectedcontent
 npm install
 npm start
 ```
@@ -93,14 +95,16 @@ element in the template before it returns, so whatever they render, or what the 
 `ng-if` or `ng-repeat`, it writes the template into a detached node and compiles it there, before anything in it is
 connected. That is why the AngularJS only pages stay at 0.
 
-Case 4 gets there later. `ngIf` keeps its element as a template and only compiles it on the first transclusion. The
-span was parsed in the page, so the badge was already connected, and its request comes back before the condition is
-true. Without the `ng-if`, or with `ng-if="true"`, the same badge is 0.
+Cases 2 and 3 get there later.
 
-Case 5 also gets there later, in another way. The facade links its template in place, without a clone. So when the
-`templateUrl` of a component inside it arrives, AngularJS writes the file into a node that is already in the page and
-compiles it there. On its own, AngularJS compiles it on the template node and then clones it into the page. A fix that
-only moves `compileHtml` out of the page closes case 1 but not case 5, the case README has the snippet to try it.
+In case 2 the facade links its template in place, without a clone. So when the `templateUrl` of a component inside it
+arrives, AngularJS writes the file into a node that is already in the page and compiles it there. On its own, AngularJS
+compiles it on the template node and then clones it into the page. A fix that only moves `compileHtml` out of the page
+closes case 1 but not case 2, the case README has the snippet to try it.
+
+In case 3, `ngIf` keeps its element as a template and only compiles it on the first transclusion. The span was parsed
+in the page, so the badge was already connected, and its request comes back before the condition is true. Without the
+`ng-if`, or with `ng-if="true"`, the same badge is 0.
 
 It needs:
 
@@ -109,7 +113,7 @@ It needs:
   doesn't compile shadow roots, so a component with shadow DOM is not a writer.
 - The data arriving after AngularJS bootstrapped, which is the normal case for data from a server. Text that is already
   in the page at bootstrap is compiled by AngularJS itself.
-- Case 3: a browser with customizable `<select>`.
+- Case 5: a browser with customizable `<select>`.
 - No CSP blocking `'unsafe-eval'`, since the payload uses the Function constructor.
 
 `ng-include` and `ng-view` compile live nodes in AngularJS too, and an `ng-include` version of case 1 alerts without the
@@ -136,7 +140,7 @@ node tools/fuzz-writers.mjs --mode both --out evidence/fuzz-writers.jsonl
 
 Chrome 158.0.8127.89, and the same rows on Chrome 156.0.8078.79. All 24 native hits are `<selectedcontent>` in the two
 `<select>` containers. The control mode only shows that the check can see a writer. The sweep only covers the moment of
-the `innerHTML` assignment, cases 4 and 5 use a later one.
+the `innerHTML` assignment, cases 2 and 3 use a later one.
 
 ## A second path: `prepareTransclusion()`
 

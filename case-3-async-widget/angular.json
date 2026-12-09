@@ -6,7 +6,7 @@
     "analytics": false
   },
   "projects": {
-    "case-5-nested-templateurl": {
+    "case-3-async-widget": {
       "projectType": "application",
       "root": "",
       "sourceRoot": "src",
@@ -41,11 +41,11 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "port": 4305
+            "port": 4303
           },
           "configurations": {
             "production": {
-              "buildTarget": "case-5-nested-templateurl:build:production"
+              "buildTarget": "case-3-async-widget:build:production"
             }
           },
           "defaultConfiguration": "production"

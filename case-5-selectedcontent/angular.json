@@ -6,7 +6,7 @@
     "analytics": false
   },
   "projects": {
-    "case-3-selectedcontent": {
+    "case-5-selectedcontent": {
       "projectType": "application",
       "root": "",
       "sourceRoot": "src",
@@ -41,11 +41,11 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "port": 4303
+            "port": 4305
           },
           "configurations": {
             "production": {
-              "buildTarget": "case-3-selectedcontent:build:production"
+              "buildTarget": "case-5-selectedcontent:build:production"
             }
           },
           "defaultConfiguration": "production"

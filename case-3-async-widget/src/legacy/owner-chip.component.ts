@@ -6,7 +6,7 @@ export const ownerChip = {
     '$http',
     function (this: any, $http: any) {
       this.$onInit = () => {
-        $http.get('http://localhost:3004/api/task.json').then((res: any) => (this.task = res.data));
+        $http.get('http://localhost:3003/api/task.json').then((res: any) => (this.task = res.data));
       };
     },
   ],

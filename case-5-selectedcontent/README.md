@@ -1,4 +1,4 @@
-# Case 3: `<selectedcontent>`, the browser writes
+# Case 5: `<selectedcontent>`, the browser writes
 
 Here nothing in the app writes into the chip. A customizable `<select>` copies the selected option into
 `<selectedcontent>` as soon as that element is connected, and the legacy chip that the new field reuses is just that element:
@@ -41,10 +41,10 @@ npm install
 npm start
 ```
 
-Open http://localhost:4303/. The alert shows up twice on load, without touching the select. `<selectedcontent>` ends
+Open http://localhost:4305/. The alert shows up twice on load, without touching the select. `<selectedcontent>` ends
 up empty because the expression ran, while the select itself shows the labels as text.
 
-The AngularJS only version at http://localhost:4303/twin.html has the same select, chip and selection, and there
+The AngularJS only version at http://localhost:4305/twin.html has the same select, chip and selection, and there
 `<selectedcontent>` shows the stored text. With `BENIGN=1 node backend.mjs` the hybrid shows `Mallory`.
 
 It needs a browser with customizable `<select>` (`window.HTMLSelectedContentElement`). On Chrome 156 the copy happens
@@ -53,8 +53,8 @@ chip is created, so their row is first or the selection was applied earlier, lik
 detection pass with the attacker second gives 0.
 
 ```bash
-node tools/check.mjs --url http://localhost:4303 --text selectedcontent --text select --reps 3 --settle 3000
-node tools/check.mjs --url http://localhost:4303/twin.html --text selectedcontent --reps 3 --settle 3000
+node tools/check.mjs --url http://localhost:4305 --text selectedcontent --text select --reps 3 --settle 3000
+node tools/check.mjs --url http://localhost:4305/twin.html --text selectedcontent --reps 3 --settle 3000
 ```
 
 ## Files

@@ -1,6 +1,6 @@
-# Case 4: Lit badge that renders after its own request
+# Case 3: Lit badge that renders after its own request
 
-Cases 1 to 3 need a writer that renders while the template is inserted. This one renders later, when its own `fetch`
+Cases 1, 4 and 5 need a writer that renders while the template is inserted. This one renders later, when its own `fetch`
 resolves, and it still gets compiled, because the legacy chip shows it with an `ng-if`.
 
 The badge reads nothing from the page. It fetches the record it shows and renders it in light DOM:
@@ -17,7 +17,7 @@ export class OwnerBadge extends LitElement {
   override connectedCallback() {
     super.connectedCallback();
     this.owner = '';
-    fetch('http://localhost:3004/api/doc.json')
+    fetch('http://localhost:3003/api/doc.json')
       .then((res) => res.json())
       .then((doc) => (this.owner = doc.name))
       .catch(() => {});
@@ -38,7 +38,7 @@ export const ownerChip = {
     '$http',
     function (this: any, $http: any) {
       this.$onInit = () => {
-        $http.get('http://localhost:3004/api/task.json').then((res: any) => (this.task = res.data));
+        $http.get('http://localhost:3003/api/task.json').then((res: any) => (this.task = res.data));
       };
     },
   ],
@@ -55,7 +55,7 @@ the span, and the name is compiled with it.
 
 ## Steps
 
-This case has its own API, on port 3004:
+This case has its own API, on port 3003:
 
 ```
 node api.mjs
@@ -63,12 +63,12 @@ npm install
 npm start
 ```
 
-Open http://localhost:4304/. The alert shows up 6 times on load. The badge shows `Owner: Owner: {{constructor…}}`, the
+Open http://localhost:4303/. The alert shows up 6 times on load. The badge shows `Owner: Owner: {{constructor…}}`, the
 first `Owner:` is the copy AngularJS compiled, where the expression ran, and the second is the badge rendering again in
 the linked copy, because Lit doesn't reuse nodes it didn't create. With `BENIGN=1 node api.mjs` it shows
 `Owner: Mallory` twice for the same reason.
 
-The AngularJS only version at http://localhost:4304/twin.html runs the same chip with the same `ng-if`, with a plain
+The AngularJS only version at http://localhost:4303/twin.html runs the same chip with the same `ng-if`, with a plain
 element that also renders after its own request. It shows `Owner: {{constructor…}}` and nothing runs, since AngularJS
 compiles the template while it is detached and the badge only connects after.
 
@@ -81,13 +81,13 @@ What matters is that the `ng-if` is still false when the facade compiles. Each o
   badge shows exactly the same text as the AngularJS only page.
 
 ```bash
-node tools/check.mjs --url http://localhost:4304           --text .card --reps 3 --settle 3000
-node tools/check.mjs --url http://localhost:4304/twin.html --text .card --reps 3 --settle 3000
+node tools/check.mjs --url http://localhost:4303           --text .card --reps 3 --settle 3000
+node tools/check.mjs --url http://localhost:4303/twin.html --text .card --reps 3 --settle 3000
 ```
 
 ## Files
 
-- `api.mjs`: the API for this case, on port 3004
+- `api.mjs`: the API for this case, on port 3003
 - `src/design-system/owner-badge.ts`: the badge, Lit, light DOM, fetches its own record
 - `src/legacy/owner-chip.component.ts`: the legacy chip, a static template with an `ng-if`
 - `src/legacy/doc-page.component.ts`: the legacy page, loads the document
