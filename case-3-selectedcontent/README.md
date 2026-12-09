@@ -1,11 +1,7 @@
-# Case 3: `<selectedcontent>`, no application JavaScript
+# Case 3: `<selectedcontent>`, the browser writes
 
-Same window as cases 1 and 2, but the writer is the browser. The app adds no JavaScript beyond
-loading its data: no custom element, no `innerHTML`, no library.
-
-A customizable `<select>` copies the selected `<option>`'s content into `<selectedcontent>` as soon
-as that element is connected. The legacy chip that the new field reuses contains exactly that
-element:
+Here nothing in the app writes into the chip. A customizable `<select>` copies the selected option into
+`<selectedcontent>` as soon as that element is connected, and the legacy chip that the new field reuses is just that element:
 
 ```ts
 export const ownerChip = {
@@ -33,62 +29,38 @@ export const ownerChip = {
 export class OwnerFieldComponent { /* loads /api/users, then /api/task.json, then shows the chip */ }
 ```
 
-The option labels are rendered with `{{ u.name }}`, so they are escaped text. The task selects its
-owner, and one change-detection pass later the chip appears.
+The option labels are `{{ u.name }}`. The task selects its owner and a moment later the chip is shown, so the copy the
+browser makes is in the facade's element when the next line compiles.
 
-## Run
+## Steps
 
-With `node backend.mjs` running from the repo root:
+Start the backend from the repo root (`node backend.mjs`), then:
 
-```bash
+```
 npm install
 npm start
 ```
 
-http://localhost:4303/ alerts `localhost` twice on load, without anyone touching the select. The
-control is at http://localhost:4303/twin.html.
+Open http://localhost:4303/. The alert shows up twice on load, without touching the select. `<selectedcontent>` ends
+up empty because the expression ran, while the select itself shows the labels as text.
 
-## Measured
+The AngularJS only version at http://localhost:4303/twin.html has the same select, chip and selection, and there
+`<selectedcontent>` shows the stored text. With `BENIGN=1 node backend.mjs` the hybrid shows `Mallory`.
 
-`@angular/upgrade` 22.3.2, AngularJS 1.8.3, Chrome 156.0.8078.79 headless, three loads per row (the
-same counts as on Chrome 158.0.8127.89):
-
-| Page                                | Alerts | `<selectedcontent>` holds            |
-| ----------------------------------- | ------ | ------------------------------------ |
-| hybrid, stored value                | 2      | nothing (the expression ran)         |
-| control, same value, same selection | 0      | `{{constructor.constructor('…')()}}` |
-| hybrid, `BENIGN=1`                  | 0      | `Mallory`                            |
+It needs a browser with customizable `<select>` (`window.HTMLSelectedContentElement`). On Chrome 156 the copy happens
+without any CSS, `appearance: base-select` is not needed. The attacker's option has to be the selected one when the
+chip is created, so their row is first or the selection was applied earlier, like here. Selecting in the same change
+detection pass with the attacker second gives 0.
 
 ```bash
 node tools/check.mjs --url http://localhost:4303 --text selectedcontent --text select --reps 3 --settle 3000
 node tools/check.mjs --url http://localhost:4303/twin.html --text selectedcontent --reps 3 --settle 3000
 ```
 
-In every row the `<select>` itself shows the labels as text: `Ada Lovelace`, then the literal
-`{{constructor…}}`. The only difference is what happens to the copy the browser makes.
-
-## Requirements
-
-- Customizable `<select>`. On Chrome 156.0.8078.79 `window.HTMLSelectedContentElement` exists and the
-  copy happens without any CSS (`appearance: base-select` is not needed). A browser without
-  customizable `<select>` can't run this case. Only Chrome was tested.
-- The attacker's option has to be the selected one when the chip is created. That holds if their row
-  is first, or if the selection was applied in an earlier change-detection pass, as in this app.
-  Selecting in the same pass with the attacker second gives 0.
-
-## Not what PR #72235 fixed
-
-PR #72235 (GHSA-xv7p-c2jx-4fj7) changed only how `downgradeComponent()` compiles a downgraded host's
-content. The downgraded `<owner-field>` here has no content; the `<selectedcontent>` is in the
-template of an upgraded component, and the sink is
-[`UpgradeHelper.compileHtml`](https://github.com/angular/angular/blob/v22.3.2/packages/upgrade/src/common/src/upgrade_helper.ts#L253-L256),
-reached from `UpgradeComponent.ngOnInit`. `upgrade_helper.ts` is byte-identical in 22.3.0, 22.3.2
-and `main`, so the fix doesn't change this case.
-
 ## Files
 
 - `src/legacy/owner-chip.component.ts`: the legacy chip, one native element in a static template
 - `src/angular/owner-field.component.ts`: the migrated field with the customizable select
-- `src/angular/owner-chip.facade.ts`: the facade from the upgrade guide
+- `src/angular/owner-chip.facade.ts`: the facade
 - `src/legacy/task-page.component.ts`: the legacy page
-- `public/twin.html`: the pure AngularJS control
+- `public/twin.html`: the AngularJS only version

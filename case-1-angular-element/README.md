@@ -1,18 +1,8 @@
-# Case 1: an Angular Element inside an upgraded legacy template
+# Case 1: Angular Element in the legacy card
 
-Both halves of this chain are Angular code. `@angular/elements` renders the escaped value into the
-DOM, and `@angular/upgrade` hands that DOM to AngularJS's `$compile`.
-
-The legacy card is a static template that uses the design system's badge:
-
-```ts
-export const legacyCard = {
-  template: '<span class="card">Owner: <owner-badge></owner-badge></span>',
-};
-```
-
-`<owner-badge>` is a plain Angular component, registered with `createCustomElement()` in the same
-`ngDoBootstrap` that bootstraps AngularJS:
+A hybrid app bootstrapped with `UpgradeModule`, the default setup in the upgrade guide. The design system's owner badge
+is a plain Angular component, registered with `createCustomElement()` in the same `ngDoBootstrap` that bootstraps
+AngularJS:
 
 ```ts
 @Component({selector: 'owner-badge-view', standalone: false, template: `{{ docs.doc()?.owner }}`})
@@ -21,67 +11,50 @@ export class OwnerBadgeViewComponent {
 }
 ```
 
-The migrated panel shows the card inside `@if (doc())`, through the facade from the upgrade guide
-(`LegacyCardFacade extends UpgradeComponent`). The legacy page loads the document with `$http` and
-publishes the owner to `DocService`, which it gets through `downgradeInjectable()`.
+The legacy card uses it in a static template:
 
-## Run
+```ts
+export const legacyCard = {
+  template: '<span class="card">Owner: <owner-badge></owner-badge></span>',
+};
+```
 
-With `node backend.mjs` running from the repo root:
+The legacy page loads the document with `$http` and gives the owner to `DocService`, which it gets with
+`downgradeInjectable()`. Then the migrated panel shows the card with `@if (doc())`, through a facade from the upgrade
+guide. When the facade writes the card's template, `<owner-badge>` connects, Angular Elements renders the owner right
+away (`initializeComponent()` ends in `detectChanges()`), and the next line compiles it. Both parts are Angular code.
 
-```bash
+## Steps
+
+Start the backend from the repo root (`node backend.mjs`), then:
+
+```
 npm install
 npm start
 ```
 
-http://localhost:4301/ alerts `localhost` five times on load, with no interaction, and the card reads
-`Owner:` with nothing after it. The pure AngularJS control is at http://localhost:4301/twin.html.
+Open http://localhost:4301/. The alert shows up 5 times as soon as the page loads, without clicking anything, and the
+card reads `Owner:` with nothing after it because the expression already ran.
 
-## Measured
-
-`@angular/upgrade` 22.3.2, AngularJS 1.8.3, Chrome 156.0.8078.79 headless, three loads per row (the
-same counts as on Chrome 158.0.8127.89):
-
-| Page                        | Alerts | Card shows                                  |
-| --------------------------- | ------ | ------------------------------------------- |
-| hybrid, stored value        | 5      | `Owner:`                                    |
-| control, stored value       | 0      | `Owner: {{constructor.constructor('…')()}}` |
-| hybrid, `BENIGN=1` backend  | 0      | `Owner: Mallory`                            |
-| control, `BENIGN=1` backend | 0      | `Owner: Mallory`                            |
+The AngularJS only version is at http://localhost:4301/twin.html. Same page and data, with a plain custom element that
+also renders the owner when it connects. There the card shows `Owner: {{constructor.constructor('…')()}}` and nothing
+runs, because AngularJS writes the card's template into the detached `ng-if` template and compiles it there, before the
+badge is connected. With `BENIGN=1 node backend.mjs` both pages show `Owner: Mallory`.
 
 ```bash
 node tools/check.mjs --url http://localhost:4301           --text .card --reps 3
 node tools/check.mjs --url http://localhost:4301/twin.html --text .card --reps 3
 ```
 
-The control has the same page shape, the same value and the same late `$http` data. The control page
-has no bundler, so in place of the Angular Element it uses a plain custom element that also renders
-its text when it's connected. It shows the value as text and never runs it.
-
-## Why
-
-`compileHtml` assigns the card's template to the facade's host, which is already in the document (see
-the [root README](../README.md)). That connects `<owner-badge>`, and `@angular/elements` renders on
-connect: `connect()` calls `initializeComponent()`, which ends in a synchronous `detectChanges()`
-([`component-factory-strategy.ts`](https://github.com/angular/angular/blob/v22.3.2/packages/elements/src/component-factory-strategy.ts)).
-So by the time the next line runs, the escaped owner is a text node in the host, and `$compile` reads
-it as template source.
-
-In the control the card is inside an `ng-if`, so AngularJS keeps that markup as a detached template
-and writes the card's template into it only when it compiles it (`applyDirectivesToNode`,
-`$compileNode.html(directiveValue)`, `angular.js` 1.8.3 line 10495), before the linked copy is
-inserted. The badge isn't connected while AngularJS compiles it, so there is nothing to interpolate
-yet.
-
 ## Files
 
-- `src/index.html`: the page, without `ng-app`; `UpgradeModule` bootstraps AngularJS
+- `src/index.html`: the page and angular.min.js, without `ng-app`
 - `src/main.ts`: the AngularJS module, `downgradeInjectable()` and `downgradeComponent()`
 - `src/angular/app.module.ts`: registers the Angular Element and bootstraps AngularJS
 - `src/angular/doc.service.ts`: the service both sides share
-- `src/angular/owner-badge-view.component.ts`: the badge, plain interpolation
-- `src/angular/legacy-card.facade.ts`: the facade from the upgrade guide
+- `src/angular/owner-badge-view.component.ts`: the badge, a plain interpolation
+- `src/angular/legacy-card.facade.ts`: the facade
 - `src/angular/panel.component.ts`: the migrated panel, `@if (doc())`
 - `src/legacy/legacy-card.component.ts`: the legacy card, a static template
 - `src/legacy/lab-page.component.ts`: the legacy page, loads the document
-- `public/twin.html`: the pure AngularJS control
+- `public/twin.html`: the AngularJS only version

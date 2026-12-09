@@ -1,8 +1,7 @@
-# Case 2: a vanilla light-DOM widget that renders on connect
+# Case 2: copy button that renders when it connects
 
-Same window as case 1, different writer: a plain web component instead of Angular Elements. The
-widget needs no shared state, no cache, no `fetch`, no `document` read and no binding on the facade
-host. It reads the row it sits in:
+Same setup as case 1, but the writer is a plain web component from the design system: a copy button that labels itself
+with what it copies, read from the row it sits in. No shared state, no `fetch` and no binding on the facade.
 
 ```ts
 customElements.define(
@@ -17,9 +16,8 @@ customElements.define(
 );
 ```
 
-It's a copy button that labels itself with what it copies. The legacy chip that uses it is a static
-template, `<span class="chip"><copy-owner></copy-owner></span>`, and the migrated list puts the name
-before the chip:
+The legacy chip is a static template, `<span class="chip"><copy-owner></copy-owner></span>`, and the migrated list
+shows the name before it:
 
 ```ts
 @Component({
@@ -38,68 +36,38 @@ export class RowListComponent {
 }
 ```
 
-## Run
+Angular fills `{{ u.name }}` before it initializes the facade that comes after it in the row. So when the facade writes
+the chip's template, the button copies the name Angular already rendered, and the next line compiles it.
 
-With `node backend.mjs` running from the repo root:
+## Steps
 
-```bash
+Start the backend from the repo root (`node backend.mjs`), then:
+
+```
 npm install
 npm start
 ```
 
-http://localhost:4302/ alerts `localhost` five times on load. Ada's row reads `Copy Ada Lovelace`.
-Mallory's row shows the stored text as the name and a button that just says `Copy`, because the
-expression ran and printed nothing. The control is at http://localhost:4302/twin.html.
+Open http://localhost:4302/. The alert shows up 5 times on load. Ada's row reads `Copy Ada Lovelace`. Mallory's row
+shows the stored text as the name and a button that only says `Copy`, because the expression ran.
 
-## Measured
+The AngularJS only version at http://localhost:4302/twin.html uses the same button with `ng-repeat`. There the button
+says `Copy {{u.name}}`, AngularJS compiles the row before it fills in the name, so the button copies the template text
+and nothing compiles it again. With `BENIGN=1 node backend.mjs` the hybrid shows `Copy Mallory`.
 
-`@angular/upgrade` 22.3.2, AngularJS 1.8.3, Chrome 156.0.8078.79 headless, three loads per row (the
-same counts as on Chrome 158.0.8127.89):
-
-| Page                  | Alerts | Mallory's row                                    |
-| --------------------- | ------ | ------------------------------------------------ |
-| hybrid, stored value  | 5      | `{{constructor.constructor('…')()}}` then `Copy` |
-| control, stored value | 0      | `{{constructor…}}` then `Copy {{u.name}}`        |
-| hybrid, `BENIGN=1`    | 0      | `Mallory` then `Copy Mallory`                    |
+Lit, Stencil and other libraries that render a microtask or a request later are too late in this template. Under an
+`ng-if` they are not, see case 4.
 
 ```bash
 node tools/check.mjs --url http://localhost:4302           --text ".row:nth-of-type(2)" --reps 3
 node tools/check.mjs --url http://localhost:4302/twin.html --text ".row:nth-of-type(2)" --reps 3
 ```
 
-The control's button text is the mechanism. Pure AngularJS prints `Copy {{u.name}}`, the
-uninterpolated literal, because it compiles the `ng-repeat` template on detached nodes before
-interpolation fills in the name. The hybrid prints `Copy Ada Lovelace`: it read text Angular had
-already rendered. Both pages show the `.owner` name as plain text; what differs is what happens to
-the widget's copy of it.
-
-## Why
-
-During the update pass Angular fills the `{{ u.name }}` text node before it gets to the `<doc-chip>`
-after it, because pre-order hooks run as the template function advances past each node. So when
-`DocChipFacade.ngOnInit` runs
-[`compileHtml`](https://github.com/angular/angular/blob/v22.3.2/packages/upgrade/src/common/src/upgrade_helper.ts#L253-L256),
-the name is already on the page:
-
-1. the `innerHTML` assignment connects `copy-owner`;
-2. `connectedCallback` copies the rendered name into the button;
-3. the next line compiles `this.element.childNodes`, button text included.
-
-The widget reads the row around it instead of taking an input, which is less common than the
-writers in cases 1 and 4, but it only uses `textContent`. Any light-DOM web component that renders
-page data on connect does the same; Vue's `defineCustomElement(..., {shadowRoot: false})` and
-`preact-custom-element` also render on connect. Libraries whose first render lands a microtask or a
-request later (Lit, Stencil, FAST, Svelte) are not carriers *in this template*, because the compile
-has already run by then. They can be when the legacy template reveals the widget with an `ng-if`,
-which keeps that subtree uncompiled for as long as the condition is false. `ng-repeat` and
-`ng-switch-when` keep their subtree the same way. This repo reproduces Lit under `ng-if`:
-[`case-4-async-widget`](../case-4-async-widget/).
-
 ## Files
 
-- `src/design-system/copy-owner.ts`: the widget, vanilla, light DOM
+- `src/design-system/copy-owner.ts`: the button, vanilla, light DOM
 - `src/legacy/doc-chip.component.ts`: the legacy chip, a static template
 - `src/legacy/team-page.component.ts`: the legacy page, loads the directory
 - `src/angular/row-list.component.ts`: the migrated list
-- `src/angular/doc-chip.facade.ts`: the facade from the upgrade guide
-- `public/twin.html`: the pure AngularJS control
+- `src/angular/doc-chip.facade.ts`: the facade
+- `public/twin.html`: the AngularJS only version
